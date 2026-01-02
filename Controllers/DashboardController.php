@@ -1,38 +1,22 @@
+ controllers/DashboardController.php
 <?php
-class DashboardController
-{
-    private $teacherModel;
-    private $criteriaModel;
-    private $clusterResultModel;
-    private $userModel;
-    
-    public function __construct()
-    {
-        $this->teacherModel = new TeacherModel();
-        $this->criteriaModel = new CriteriaModel();
-        $this->clusterResultModel = new ClusterResultModel();
-        $this->userModel = new UserModel();
-    }
-    
-    public function index()
-    {
-        // Cek role
-        $isAdmin = $this->userModel->isAdmin($_SESSION['user_id']);
-        $isKepalaSekolah = $this->userModel->isKepalaSekolah($_SESSION['user_id']);
-        
-        $data = [
-            'total_teachers' => $this->teacherModel->count(),
-            'total_criteria' => $this->criteriaModel->count(),
-            'has_results' => $this->clusterResultModel->hasResults(),
-            'last_run' => $this->clusterResultModel->getLastRunDate(),
-            'cluster_summary' => $this->clusterResultModel->getClusterSummary(),
-            'is_admin' => $isAdmin,
-            'is_kepala_sekolah' => $isKepalaSekolah,
-            'role_name' => $_SESSION['role_name'] ?? 'Pengguna'
-        ];
-        
-        include 'Includes/header.php';
-        include 'Views/dashboard.php';
-        include 'Includes/footer.php';
+require_once 'models/TeacherModel.php';
+require_once 'models/CriteriaModel.php';
+require_once 'models/ClusterResultModel.php';
+
+class DashboardController {
+    public function index() {
+        global $pdo;
+        $teacherModel = new TeacherModel($pdo);
+        $criteriaModel = new CriteriaModel($pdo);
+        $clusterModel = new ClusterResultModel($pdo);
+
+        $numTeachers = $teacherModel->count();
+        $numCriteria = $criteriaModel->count();
+        $summary = $clusterModel->getSummary();
+        $lastRun = $clusterModel->getLastRunTime();
+
+        include 'views/dashboard.php';
     }
 }
+?>

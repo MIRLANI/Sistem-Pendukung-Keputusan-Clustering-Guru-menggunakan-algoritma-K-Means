@@ -1,55 +1,35 @@
+ controllers/CriteriaController.php
 <?php
-class CriteriaController
-{
+require_once 'models/CriteriaModel.php';
+
+class CriteriaController {
     private $criteriaModel;
-    private $userModel;
-    
-    public function __construct()
-    {
-        $this->criteriaModel = new CriteriaModel();
-        $this->userModel = new UserModel();
+
+    public function __construct() {
+        global $pdo;
+        $this->criteriaModel = new CriteriaModel($pdo);
     }
-    
-    private function checkAdminAccess()
-    {
-        if (!$this->userModel->isAdmin($_SESSION['user_id'])) {
-            $_SESSION['error'] = 'Anda tidak memiliki akses ke halaman ini!';
-            header('Location: index.php?page=dashboard');
-            exit();
-        }
+
+    public function index() {
+        $criteria = $this->criteriaModel->all();
+        include 'views/criteria/index.php';
     }
-    
-    public function index()
-    {
-        $this->checkAdminAccess();
-        
-        $criteria = $this->criteriaModel->getAll();
-        $error = '';
-        $success = '';
-        
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            foreach ($_POST as $key => $value) {
-                if (strpos($key, 'nama_') === 0) {
-                    $id = str_replace('nama_', '', $key);
-                    $data = ['nama' => trim($value)];
-                    
-                    if (empty($data['nama'])) {
-                        $error = 'Nama kriteria tidak boleh kosong!';
-                        break;
-                    }
-                    
-                    $this->criteriaModel->update($id, $data);
-                }
-            }
-            
-            if (!$error) {
-                $success = 'Data kriteria berhasil diperbarui!';
-                $criteria = $this->criteriaModel->getAll();
-            }
+
+    public function edit($id) {
+        $criterion = $this->criteriaModel->find($id);
+        include 'views/criteria/edit.php';
+    }
+
+    public function update($id) {
+        $nama = $_POST['nama'];
+        if (empty($nama)) {
+            $_SESSION['error'] = 'Nama kriteria wajib diisi.';
+        } elseif ($this->criteriaModel->update($id, $nama)) {
+            $_SESSION['success'] = 'Kriteria berhasil diupdate.';
+        } else {
+            $_SESSION['error'] = 'Gagal mengupdate kriteria.';
         }
-        
-        include 'Includes/header.php';
-        include 'Views/criteria/index.php';
-        include 'Includes/footer.php';
+        header('Location: index.php?page=criteria');
     }
 }
+?>

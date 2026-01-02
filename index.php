@@ -1,99 +1,100 @@
+ index.php
 <?php
 session_start();
-
-// Konfigurasi
 require_once 'config.php';
 
-// Autoload sederhana
-spl_autoload_register(function ($class) {
-    $directories = ['Models', 'Controllers', 'Services'];
-    foreach ($directories as $directory) {
-        $file = $directory . '/' . $class . '.php';
-        if (file_exists($file)) {
-            require_once $file;
-            return;
-        }
-    }
-});
+$page = isset($_GET['page']) ? $_GET['page'] : 'login';
 
-// Routing sederhana
-$page = $_GET['page'] ?? 'login';
-$action = $_GET['action'] ?? 'index';
-
-// Cek session untuk halaman yang memerlukan login
-$public_pages = ['login', 'logout'];
-if (!in_array($page, $public_pages) && !isset($_SESSION['user_id'])) {
+if (!isset($_SESSION['user_id']) && $page !== 'login' && $page !== 'auth/login') {
     header('Location: index.php?page=login');
-    exit();
+    exit;
 }
 
-// Handle routing
 switch ($page) {
     case 'login':
+        include 'views/login.php';
+        break;
+    case 'auth/login':
+        require_once 'controllers/AuthController.php';
         $controller = new AuthController();
         $controller->login();
         break;
-        
     case 'logout':
+        require_once 'controllers/AuthController.php';
         $controller = new AuthController();
         $controller->logout();
         break;
-        
     case 'dashboard':
+        require_once 'controllers/DashboardController.php';
         $controller = new DashboardController();
         $controller->index();
         break;
-        
     case 'teachers':
+        require_once 'controllers/TeacherController.php';
         $controller = new TeacherController();
-        switch ($action) {
-            case 'create':
-                $controller->create();
-                break;
-            case 'edit':
-                $controller->edit($_GET['id'] ?? null);
-                break;
-            case 'delete':
-                $controller->delete($_GET['id'] ?? null);
-                break;
-            case 'score':
-                $controller->score($_GET['id'] ?? null);
-                break;
-            default:
-                $controller->index();
-        }
+        $controller->index();
         break;
-        
+    case 'teachers/create':
+        require_once 'controllers/TeacherController.php';
+        $controller = new TeacherController();
+        $controller->create();
+        break;
+    case 'teachers/store':
+        require_once 'controllers/TeacherController.php';
+        $controller = new TeacherController();
+        $controller->store();
+        break;
+    case 'teachers/edit':
+        require_once 'controllers/TeacherController.php';
+        $controller = new TeacherController();
+        $controller->edit($_GET['id']);
+        break;
+    case 'teachers/update':
+        require_once 'controllers/TeacherController.php';
+        $controller = new TeacherController();
+        $controller->update($_GET['id']);
+        break;
+    case 'teachers/delete':
+        require_once 'controllers/TeacherController.php';
+        $controller = new TeacherController();
+        $controller->delete($_GET['id']);
+        break;
+    case 'teachers/score':
+        require_once 'controllers/TeacherController.php';
+        $controller = new TeacherController();
+        $controller->score($_GET['id']);
+        break;
+    case 'teachers/update_scores':
+        require_once 'controllers/TeacherController.php';
+        $controller = new TeacherController();
+        $controller->updateScores($_GET['id']);
+        break;
     case 'criteria':
+        require_once 'controllers/CriteriaController.php';
         $controller = new CriteriaController();
         $controller->index();
         break;
-        
-    case 'clustering':
-        $controller = new ClusteringController();
-        switch ($action) {
-            case 'run':
-                $controller->run();
-                break;
-            case 'analysis':
-                $controller->analysis();
-                break;
-            case 'result':
-                $controller->result();
-                break;
-            case 'export':
-                $controller->export();
-                break;
-            default:
-                $controller->index();
-        }
+    case 'criteria/edit':
+        require_once 'controllers/CriteriaController.php';
+        $controller = new CriteriaController();
+        $controller->edit($_GET['id']);
         break;
-        
+    case 'criteria/update':
+        require_once 'controllers/CriteriaController.php';
+        $controller = new CriteriaController();
+        $controller->update($_GET['id']);
+        break;
+    case 'clustering/run':
+        require_once 'controllers/ClusteringController.php';
+        $controller = new ClusteringController();
+        $controller->run();
+        break;
+    case 'clustering/result':
+        require_once 'controllers/ClusteringController.php';
+        $controller = new ClusteringController();
+        $controller->result();
+        break;
     default:
-        if (isset($_SESSION['user_id'])) {
-            header('Location: index.php?page=dashboard');
-        } else {
-            header('Location: index.php?page=login');
-        }
-        exit();
+        echo "Halaman tidak ditemukan.";
 }
+?>

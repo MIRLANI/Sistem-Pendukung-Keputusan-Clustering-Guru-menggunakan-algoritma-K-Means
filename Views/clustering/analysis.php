@@ -5,7 +5,7 @@
 
 <?php if (empty($optimalKResult)): ?>
 <div class="alert alert-warning">
-    <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.698-.833-2.464 0L4.346 16.5c-.77.833.192 2.5 1.732 2.5z" /></svg>
+    <svg xmlns="http:www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.698-.833-2.464 0L4.346 16.5c-.77.833.192 2.5 1.732 2.5z" /></svg>
     <span>Data tidak cukup untuk analisis. Minimal diperlukan 3 guru dengan nilai lengkap.</span>
 </div>
 <?php else: ?>
@@ -106,7 +106,7 @@
                                         <div class="w-24 bg-gray-200 rounded-full h-2.5 mr-3">
                                             <?php 
                                             $score = $optimalKResult['silhouette_scores'][$k];
-                                            $width = ($score + 1) * 50; // Convert dari range [-1,1] ke [0,100]
+                                            $width = ($score + 1) * 50;  Convert dari range [-1,1] ke [0,100]
                                             $color = $score >= 0.7 ? 'bg-emerald-600' : ($score >= 0.5 ? 'bg-green-600' : ($score >= 0.25 ? 'bg-yellow-600' : 'bg-red-600'));
                                             ?>
                                             <div class="<?php echo $color; ?> h-2.5 rounded-full" style="width: <?php echo $width; ?>%"></div>
@@ -179,7 +179,7 @@
             <a href="index.php?page=clustering&action=run&k=<?php echo $optimalKResult['optimal_k']; ?>" 
                class="btn btn-primary"
                onclick="return confirm('Jalankan clustering dengan K=<?php echo $optimalKResult['optimal_k']; ?>?')">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg xmlns="http:www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -190,10 +190,10 @@
 </div>
 
 <!-- Load Chart.js from CDN -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https:cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Data from PHP
+     Data from PHP
     const elbowData = {
         k: <?php echo json_encode(array_keys($optimalKResult['inertias'])); ?>,
         inertia: <?php echo json_encode(array_values($optimalKResult['inertias'])); ?>,
@@ -206,7 +206,7 @@ document.addEventListener('DOMContentLoaded', function() {
         bestK: <?php echo $optimalKResult['best_silhouette_k'] ? $optimalKResult['best_silhouette_k'] : 'null'; ?>
     };
     
-    // Elbow Chart
+     Elbow Chart
     const elbowCtx = document.getElementById('elbowChart').getContext('2d');
     new Chart(elbowCtx, {
         type: 'line',
@@ -298,7 +298,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    // Silhouette Chart
+     Silhouette Chart
     if (silhouetteData.k.length > 0) {
         const silhouetteCtx = document.getElementById('silhouetteChart').getContext('2d');
         new Chart(silhouetteCtx, {
@@ -387,7 +387,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Add download functionality
+     Add download functionality
     document.getElementById('downloadData').addEventListener('click', function() {
         const data = {
             elbow_method: elbowData,

@@ -1,6 +1,26 @@
 <div class="mb-8">
     <h1 class="text-3xl font-bold text-gray-800">Dashboard</h1>
-    <p class="text-gray-600 mt-2">Selamat datang, <span class="font-semibold text-primary"><?php echo $_SESSION['username']; ?></span>!</p>
+    <p class="text-gray-600 mt-2">
+        Selamat datang, <span class="font-semibold text-primary"><?php echo $_SESSION['username']; ?></span>!
+        <span class="badge badge-primary ml-2"><?php echo $data['role_name']; ?></span>
+    </p>
+</div>
+
+<!-- Info Role -->
+<div class="alert alert-info mb-8">
+    <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+    </svg>
+    <div>
+        <h3 class="font-bold">Informasi Peran Anda</h3>
+        <div class="text-sm">
+            <?php if ($data['is_admin']): ?>
+            <p><strong>Admin:</strong> Dapat mengelola data guru, kriteria, dan menjalankan clustering. <strong>Tidak dapat melihat hasil clustering.</strong></p>
+            <?php else: ?>
+            <p><strong>Kepala Sekolah:</strong> Dapat melihat data, menganalisis, menjalankan clustering, dan melihat hasil clustering lengkap.</p>
+            <?php endif; ?>
+        </div>
+    </div>
 </div>
 
 <!-- Stats Cards -->
@@ -20,7 +40,9 @@
             </div>
             <div class="card-actions mt-4">
                 <a href="index.php?page=teachers" class="btn btn-sm btn-outline btn-primary">Lihat Data</a>
+                <?php if ($data['is_admin']): ?>
                 <a href="index.php?page=teachers&action=create" class="btn btn-sm btn-primary">Tambah Guru</a>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -39,7 +61,11 @@
                 </div>
             </div>
             <div class="card-actions mt-4">
+                <?php if ($data['is_admin']): ?>
                 <a href="index.php?page=criteria" class="btn btn-sm btn-outline btn-success">Kelola Kriteria</a>
+                <?php else: ?>
+                <button class="btn btn-sm btn-outline btn-success" disabled>Lihat Kriteria</button>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -53,16 +79,16 @@
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-3xl font-bold"><?php echo $data['has_results'] ? count($data['cluster_summary']) : '0'; ?></h3>
+                    <h3 class="text-3xl font-bold"><?php echo $data['has_results'] ? '3' : '0'; ?></h3>
                     <p class="text-gray-600">Cluster Hasil</p>
                 </div>
             </div>
             <div class="card-actions mt-4">
-                <?php if ($data['has_results']): ?>
+                <?php if ($data['has_results'] && $data['is_kepala_sekolah']): ?>
                     <a href="index.php?page=clustering&action=result" class="btn btn-sm btn-outline btn-primary">Lihat Hasil</a>
                 <?php endif; ?>
                 <a href="index.php?page=clustering&action=run" class="btn btn-sm btn-primary" 
-                   onclick="return confirm('Jalankan proses clustering? Pastikan semua guru telah memiliki nilai untuk semua kriteria.')">
+                   onclick="return confirm('Jalankan proses clustering dengan 3 cluster?')">
                     Jalankan Clustering
                 </a>
             </div>
@@ -70,83 +96,90 @@
     </div>
 </div>
 
-<!-- Clustering Action dengan Pilihan Algoritma -->
+<!-- Clustering Action -->
 <div class="card bg-base-100 shadow-sm mb-8">
     <div class="card-body">
-        <h2 class="card-title text-xl mb-4">Proses Clustering Canggih</h2>
-        <p class="text-gray-600 mb-6">Jalankan algoritma K-Means++ yang ditingkatkan dengan berbagai fitur analisis.</p>
+        <h2 class="card-title text-xl mb-4">Proses Clustering</h2>
+        <p class="text-gray-600 mb-6">Jalankan algoritma K-Means++ untuk mengelompokkan guru menjadi 3 cluster berdasarkan 10 kriteria penilaian.</p>
+        
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <h3 class="font-semibold text-blue-800 mb-2">Konfigurasi Clustering:</h3>
+            <ul class="list-disc pl-5 text-blue-700 space-y-1">
+                <li>Jumlah Cluster (K) = 3 (Tetap)</li>
+                <li>Algoritma = K-Means++</li>
+                <li>Label Cluster: Terbaik, Baik, Perlu Bimbingan</li>
+                <li>Metrik Jarak = Euclidean Distance</li>
+            </ul>
+        </div>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <h3 class="font-semibold text-blue-800 mb-2">Fitur Algoritma Baru:</h3>
-                <ul class="list-disc pl-5 text-blue-700 space-y-1 text-sm">
-                    <li>K-Means++ Initialization</li>
-                    <li>Multiple Distance Metrics</li>
-                    <li>Elbow Method Analysis</li>
-                    <li>Silhouette Score Evaluation</li>
-                    <li>Auto K Determination</li>
-                    <li>Empty Cluster Handling</li>
+            <div>
+                <h3 class="font-semibold mb-2">Akses Per Role:</h3>
+                <ul class="space-y-2">
+                    <li class="flex items-center">
+                        <div class="badge badge-primary mr-2">Admin</div>
+                        <span>Dapat menjalankan clustering</span>
+                    </li>
+                    <li class="flex items-center">
+                        <div class="badge badge-secondary mr-2">Kepala Sekolah</div>
+                        <span>Dapat menjalankan dan melihat hasil clustering</span>
+                    </li>
                 </ul>
             </div>
             
-            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
-                <h3 class="font-semibold text-green-800 mb-2">Metrik Kualitas:</h3>
-                <ul class="list-disc pl-5 text-green-700 space-y-1 text-sm">
-                    <li>Within-Cluster Sum of Squares</li>
-                    <li>Silhouette Score (-1 to 1)</li>
-                    <li>Davies-Bouldin Index</li>
-                    <li>Cluster Separation</li>
-                    <li>Convergence Monitoring</li>
-                </ul>
+            <div>
+                <h3 class="font-semibold mb-2">Status Saat Ini:</h3>
+                <div class="space-y-2">
+                    <div class="flex justify-between">
+                        <span>Hasil Clustering:</span>
+                        <span class="<?php echo $data['has_results'] ? 'text-green-600 font-semibold' : 'text-red-600'; ?>">
+                            <?php echo $data['has_results'] ? 'Tersedia' : 'Belum Ada'; ?>
+                        </span>
+                    </div>
+                    <?php if ($data['has_results']): ?>
+                    <div class="flex justify-between">
+                        <span>Terakhir dijalankan:</span>
+                        <span class="font-semibold"><?php echo date('d/m/Y H:i', strtotime($data['last_run'])); ?></span>
+                    </div>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
         
         <div class="flex flex-wrap gap-4 justify-center">
+            <?php if ($data['is_kepala_sekolah']): ?>
             <a href="index.php?page=clustering&action=analysis" class="btn btn-info">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
-                Analisis K Optimal
+                Analisis Clustering
             </a>
+            <?php endif; ?>
             
             <a href="index.php?page=clustering&action=run" 
                class="btn btn-primary btn-lg px-8"
-               onclick="return confirm('Jalankan proses clustering dengan K=3? Pastikan semua guru telah memiliki nilai untuk semua kriteria.')">
+               onclick="return confirm('Jalankan proses clustering dengan 3 cluster?')">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                Jalankan Clustering (K=3)
+                Jalankan Clustering
             </a>
             
-            <a href="index.php?page=clustering&action=run_optimized" 
-               class="btn btn-secondary"
-               onclick="return confirm('Jalankan proses clustering dengan K optimal? Proses ini akan menganalisis data terlebih dahulu.')">
+            <?php if ($data['is_kepala_sekolah'] && $data['has_results']): ?>
+            <a href="index.php?page=clustering&action=result" class="btn btn-secondary">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
-                Clustering Otomatis
+                Lihat Hasil
             </a>
-        </div>
-        
-        <div class="divider my-6">Informasi Teknis</div>
-        
-        <div class="alert alert-info">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current shrink-0 h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            <div>
-                <h3 class="font-bold">Algoritma K-Means++ yang Ditingkatkan</h3>
-                <div class="text-sm">
-                    <p>Algoritma baru menggunakan K-Means++ untuk inisialisasi centroid yang lebih baik, 
-                    multiple runs untuk menghindari local minima, dan berbagai metrik evaluasi kualitas clustering.</p>
-                    <p class="mt-2"><strong>Rekomendasi:</strong> Gunakan "Analisis K Optimal" terlebih dahulu untuk menentukan jumlah cluster terbaik untuk data Anda.</p>
-                </div>
-            </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
 
-<!-- Last Results Summary -->
-<?php if ($data['has_results']): ?>
+<!-- Last Results Summary (hanya untuk kepala sekolah) -->
+<?php if ($data['is_kepala_sekolah'] && $data['has_results']): ?>
 <div class="card bg-base-100 shadow-sm">
     <div class="card-body">
         <div class="flex justify-between items-center mb-6">
@@ -193,11 +226,11 @@
             </div>
             
             <div class="stat">
-                <div class="stat-title">Inertia (WCSS)</div>
+                <div class="stat-title">Iterasi</div>
                 <div class="stat-value text-accent">
-                    <?php echo number_format($metrics['inertia'] ?? 0, 0); ?>
+                    <?php echo $metrics['iterations'] ?? 0; ?>
                 </div>
-                <div class="stat-desc">Within-Cluster Sum of Squares</div>
+                <div class="stat-desc">Jumlah iterasi konvergen</div>
             </div>
         </div>
         <?php endif; ?>
@@ -211,31 +244,24 @@
                         <th>Jumlah Guru</th>
                         <th>Rata-rata Skor</th>
                         <th>Min - Max</th>
-                        <th>Std Dev</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($data['cluster_summary'] as $cluster): 
+                        if ($cluster['cluster'] > 3) continue;
+                        
                         $label = '';
                         $colorClass = '';
                         $bgColor = '';
-                        if ($cluster['rata_rata_skor'] >= 80) {
-                            $label = 'Sangat Baik';
+                        if ($cluster['cluster'] == 1) {
+                            $label = 'Terbaik';
                             $colorClass = 'text-emerald-800';
                             $bgColor = 'bg-emerald-100';
-                        } elseif ($cluster['rata_rata_skor'] >= 70) {
+                        } elseif ($cluster['cluster'] == 2) {
                             $label = 'Baik';
                             $colorClass = 'text-green-800';
                             $bgColor = 'bg-green-100';
-                        } elseif ($cluster['rata_rata_skor'] >= 60) {
-                            $label = 'Cukup';
-                            $colorClass = 'text-yellow-800';
-                            $bgColor = 'bg-yellow-100';
-                        } elseif ($cluster['rata_rata_skor'] >= 50) {
-                            $label = 'Perlu Perbaikan';
-                            $colorClass = 'text-orange-800';
-                            $bgColor = 'bg-orange-100';
-                        } else {
+                        } elseif ($cluster['cluster'] == 3) {
                             $label = 'Perlu Bimbingan';
                             $colorClass = 'text-red-800';
                             $bgColor = 'bg-red-100';
@@ -254,9 +280,6 @@
                             <?php echo number_format($cluster['skor_terendah'] ?? 0, 1); ?> - 
                             <?php echo number_format($cluster['skor_tertinggi'] ?? 0, 1); ?>
                         </td>
-                        <td class="text-sm">
-                            <?php echo number_format($cluster['standar_deviasi'] ?? 0, 2); ?>
-                        </td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -270,9 +293,11 @@
         </div>
     </div>
 </div>
-<?php else: ?>
-<div class="alert alert-info">
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current shrink-0 h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-    <span>Belum ada hasil clustering. Gunakan tombol "Analisis K Optimal" terlebih dahulu untuk menentukan jumlah cluster terbaik, lalu jalankan clustering.</span>
+<?php elseif ($data['is_kepala_sekolah'] && !$data['has_results']): ?>
+<div class="alert alert-warning">
+    <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.698-.833-2.464 0L4.346 16.5c-.77.833.192 2.5 1.732 2.5z" />
+    </svg>
+    <span>Belum ada hasil clustering. Jalankan clustering terlebih dahulu untuk melihat hasil.</span>
 </div>
 <?php endif; ?>

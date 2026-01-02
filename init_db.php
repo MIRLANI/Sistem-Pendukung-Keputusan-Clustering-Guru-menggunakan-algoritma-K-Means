@@ -10,6 +10,7 @@ try {
         id INT AUTO_INCREMENT PRIMARY KEY,
         username VARCHAR(50) UNIQUE NOT NULL,
         password VARCHAR(255) NOT NULL,
+        role ENUM('admin', 'kepala_sekolah') DEFAULT 'admin',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
     
@@ -46,15 +47,20 @@ try {
         id INT AUTO_INCREMENT PRIMARY KEY,
         teacher_id INT NOT NULL,
         cluster INT NOT NULL,
+        label VARCHAR(50) NULL,
         run_at DATETIME NOT NULL,
+        metrics JSON NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE
     )");
     
     // Insert user admin
     $password = password_hash('password', PASSWORD_DEFAULT);
-    $stmt = $pdo->prepare("INSERT INTO users (username, password) VALUES (?, ?)");
-    $stmt->execute(['admin', $password]);
+    $stmt = $pdo->prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)");
+    $stmt->execute(['admin', $password, 'admin']);
+    
+    // Insert user kepala sekolah
+    $stmt->execute(['kepala', $password, 'kepala_sekolah']);
     
     // Insert 10 kriteria tetap
     $criteria = [
@@ -102,15 +108,16 @@ try {
     
     foreach ($teacherIds as $teacherId) {
         foreach ($criteriaIds as $criteriaId) {
-            $score = rand(50, 100); // Nilai acak antara 50-100
+            $score = rand(50, 100);
             $stmt->execute([$teacherId, $criteriaId, $score]);
         }
     }
     
     echo "<h1>Database berhasil diinisialisasi!</h1>";
-    echo "<p>Username: admin</p>";
-    echo "<p>Password: password</p>";
-    echo "<a href='index.php'>Kembali ke Login</a>";
+    echo "<h2>User Login:</h2>";
+    echo "<p><strong>Admin:</strong> username: admin, password: password</p>";
+    echo "<p><strong>Kepala Sekolah:</strong> username: kepala, password: password</p>";
+    echo "<a href='index.php' class='btn'>Kembali ke Login</a>";
     
 } catch (PDOException $e) {
     die("Error: " . $e->getMessage());

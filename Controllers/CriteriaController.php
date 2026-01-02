@@ -2,14 +2,27 @@
 class CriteriaController
 {
     private $criteriaModel;
+    private $userModel;
     
     public function __construct()
     {
         $this->criteriaModel = new CriteriaModel();
+        $this->userModel = new UserModel();
+    }
+    
+    private function checkAdminAccess()
+    {
+        if (!$this->userModel->isAdmin($_SESSION['user_id'])) {
+            $_SESSION['error'] = 'Anda tidak memiliki akses ke halaman ini!';
+            header('Location: index.php?page=dashboard');
+            exit();
+        }
     }
     
     public function index()
     {
+        $this->checkAdminAccess();
+        
         $criteria = $this->criteriaModel->getAll();
         $error = '';
         $success = '';
@@ -31,7 +44,7 @@ class CriteriaController
             
             if (!$error) {
                 $success = 'Data kriteria berhasil diperbarui!';
-                $criteria = $this->criteriaModel->getAll(); // Refresh data
+                $criteria = $this->criteriaModel->getAll();
             }
         }
         

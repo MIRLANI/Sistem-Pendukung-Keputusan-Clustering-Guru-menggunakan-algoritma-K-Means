@@ -1,25 +1,27 @@
 <?php
 class ElbowMethodService
 {
-
-    
-
     private $kMeansService;
+    private $maxK = 3;
     
     public function __construct()
     {
         $this->kMeansService = new KMeansService([
             'max_iterations' => 100,
-            'tolerance' => 0.001
+            'tolerance' => 0.001,
+            'max_k' => 3
         ]);
     }
     
-    public function findOptimalK($data, $maxK = 10)
+    public function findOptimalK($data, $maxK = 3)
     {
+        $maxK = min($maxK, $this->maxK);
+        $minK = max(2, min(3, count($data)));
+        
         $inertias = [];
         $silhouetteScores = [];
         
-        for ($k = 2; $k <= min($maxK, count($data)); $k++) {
+        for ($k = $minK; $k <= $maxK; $k++) {
             try {
                 $result = $this->kMeansService->cluster($data, $k);
                 $inertias[$k] = $result['inertia'];
@@ -29,15 +31,17 @@ class ElbowMethodService
             }
         }
         
-        // Hitung elbow point
-        $optimalK = $this->calculateElbowPoint($inertias);
-        
-        // Jika silhouette score memberikan hasil berbeda, pilih yang lebih baik
-        $bestSilhouetteK = $this->getBestSilhouetteScore($silhouetteScores);
-        
-        // Gabungkan kedua metode
-        if ($bestSilhouetteK && abs($bestSilhouetteK - $optimalK) <= 2) {
-            $optimalK = $bestSilhouetteK;
+        if (count($inertias) >= 2) {
+            $optimalK = 3;
+            if (isset($silhouetteScores[2]) && isset($silhouetteScores[3])) {
+                if ($silhouetteScores[2] > $silhouetteScores[3]) {
+                    $optimalK = 2;
+                } else {
+                    $optimalK = 3;
+                }
+            }
+        } else {
+            $optimalK = $minK;
         }
         
         return [
@@ -45,20 +49,19 @@ class ElbowMethodService
             'inertias' => $inertias,
             'silhouette_scores' => $silhouetteScores,
             'elbow_point' => $this->calculateElbowPoint($inertias, true),
-            'best_silhouette_k' => $bestSilhouetteK
+            'best_silhouette_k' => $this->getBestSilhouetteScore($silhouetteScores)
         ];
     }
     
     private function calculateElbowPoint($inertias, $returnPoint = false)
     {
         if (count($inertias) < 2) {
-            return 3; // Default
+            return 3;
         }
         
         $ks = array_keys($inertias);
         $ws = array_values($inertias);
         
-        // Normalisasi
         $maxK = max($ks);
         $minK = min($ks);
         $maxW = max($ws);
@@ -72,7 +75,6 @@ class ElbowMethodService
             $normalizedWs[$i] = ($ws[$i] - $minW) / ($maxW - $minW);
         }
         
-        // Hitung jarak dari setiap titik ke garis antara titik pertama dan terakhir
         $distances = [];
         $x1 = $normalizedKs[0];
         $y1 = $normalizedWs[0];
@@ -89,7 +91,6 @@ class ElbowMethodService
             $distances[$ks[$i]] = $denominator > 0 ? $numerator / $denominator : 0;
         }
         
-        // Temukan titik dengan jarak terjauh
         arsort($distances);
         $elbowK = array_key_first($distances);
         

@@ -21,6 +21,9 @@ class AuthController
             if ($user && $this->userModel->verifyPassword($password, $user['password'])) {
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['username'] = $user['username'];
+                $_SESSION['role'] = $user['role'];
+                $_SESSION['role_name'] = $user['role'] == 'admin' ? 'Admin' : 'Kepala Sekolah';
+                
                 header('Location: index.php?page=dashboard');
                 exit();
             } else {

@@ -20,4 +20,28 @@ class UserModel
     {
         return password_verify($password, $hashedPassword);
     }
+    
+    public function isAdmin($userId)
+    {
+        $stmt = $this->pdo->prepare("SELECT role FROM users WHERE id = ?");
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch();
+        return $user && $user['role'] === 'admin';
+    }
+    
+    public function isKepalaSekolah($userId)
+    {
+        $stmt = $this->pdo->prepare("SELECT role FROM users WHERE id = ?");
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch();
+        return $user && $user['role'] === 'kepala_sekolah';
+    }
+    
+    public function getUserRole($userId)
+    {
+        $stmt = $this->pdo->prepare("SELECT role FROM users WHERE id = ?");
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch();
+        return $user ? $user['role'] : null;
+    }
 }

@@ -23,13 +23,14 @@ class ClusterResultModel
             $metricsJson = $metrics ? json_encode([
                 'inertia' => $metrics['inertia'] ?? null,
                 'silhouette_score' => $metrics['silhouette_score'] ?? null,
-                'davies_bouldin_index' => $metrics['davies_bouldin_index'] ?? null
+                'davies_bouldin_index' => $metrics['davies_bouldin_index'] ?? null,
+                'iterations' => $metrics['iterations'] ?? null
             ]) : null;
             
             $stmt->execute([
                 $teacherId, 
-                $clusterInfo['cluster'], 
-                $clusterInfo['label'] ?? 'Cluster ' . $clusterInfo['cluster'],
+                $clusterInfo['cluster'],
+                $clusterInfo['label'],
                 $runAt,
                 $metricsJson
             ]);

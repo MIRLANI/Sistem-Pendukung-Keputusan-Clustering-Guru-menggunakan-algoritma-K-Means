@@ -2,14 +2,22 @@
     <div class="flex justify-between items-center">
         <div>
             <h1 class="text-3xl font-bold text-gray-800">Data Guru</h1>
-            <p class="text-gray-600 mt-2">Kelola data guru dan nilai penilaian</p>
+            <p class="text-gray-600 mt-2">
+                <?php if ($isAdmin): ?>
+                    Kelola data guru dan nilai penilaian
+                <?php else: ?>
+                    Lihat data guru
+                <?php endif; ?>
+            </p>
         </div>
+        <?php if ($isAdmin): ?>
         <a href="index.php?page=teachers&action=create" class="btn btn-primary">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
             </svg>
             Tambah Guru
         </a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -22,7 +30,9 @@
                 </svg>
                 <h3 class="text-lg font-semibold text-gray-700 mb-2">Belum ada data guru</h3>
                 <p class="text-gray-500 mb-6">Mulai dengan menambahkan data guru pertama Anda</p>
+                <?php if ($isAdmin): ?>
                 <a href="index.php?page=teachers&action=create" class="btn btn-primary">Tambah Guru Pertama</a>
+                <?php endif; ?>
             </div>
         <?php else: ?>
             <div class="overflow-x-auto">
@@ -66,6 +76,7 @@
                             </td>
                             <td>
                                 <div class="flex space-x-2">
+                                    <?php if ($isAdmin): ?>
                                     <a href="index.php?page=teachers&action=score&id=<?php echo $teacher['id']; ?>" 
                                        class="btn btn-sm btn-outline btn-info" title="Input Nilai">
                                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -75,7 +86,7 @@
                                     </a>
                                     <a href="index.php?page=teachers&action=edit&id=<?php echo $teacher['id']; ?>" 
                                        class="btn btn-sm btn-outline btn-warning" title="Edit">
-                                        <svg xmlns="http://www.w3.org2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                         </svg>
                                         Edit
@@ -88,6 +99,11 @@
                                         </svg>
                                         Hapus
                                     </a>
+                                    <?php else: ?>
+                                    <button class="btn btn-sm btn-outline" disabled title="Hanya Admin">
+                                        Lihat Detail
+                                    </button>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                         </tr>
@@ -100,11 +116,13 @@
                 <div class="text-sm text-gray-600">
                     Total: <span class="font-semibold"><?php echo count($teachers); ?></span> guru
                 </div>
+                <?php if ($isAdmin): ?>
                 <div class="text-sm text-gray-600">
                     <a href="index.php?page=clustering&action=run" class="link link-primary">
                         Lanjut ke Clustering →
                     </a>
                 </div>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </div>

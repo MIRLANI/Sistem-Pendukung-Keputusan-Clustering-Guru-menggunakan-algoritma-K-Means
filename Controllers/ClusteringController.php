@@ -1,254 +1,253 @@
 <?php
 class ClusteringController
 {
-
-    
-
     private $teacherModel;
     private $evaluationModel;
     private $clusterResultModel;
     private $kmeansService;
     private $elbowMethodService;
-
+    private $userModel;
+    
     public function __construct()
     {
         $this->teacherModel = new TeacherModel();
         $this->evaluationModel = new EvaluationModel();
         $this->clusterResultModel = new ClusterResultModel();
-
-        // Konfigurasi K-Means yang lebih canggih
+        $this->userModel = new UserModel();
+        
+        // Konfigurasi K-Means untuk 3 cluster saja
         $this->kmeansService = new KMeansService([
             'max_iterations' => 300,
             'tolerance' => 0.0001,
-            'distance_metric' => 'euclidean', // Bisa diubah ke 'cosine' untuk data dengan skala berbeda
-            'initialization' => 'kmeans++'
+            'distance_metric' => 'euclidean',
+            'initialization' => 'kmeans++',
+            'max_k' => 3
         ]);
-
+        
         $this->elbowMethodService = new ElbowMethodService();
     }
-
+    
+    private function checkKepalaSekolahAccess()
+    {
+        if (!$this->userModel->isKepalaSekolah($_SESSION['user_id'])) {
+            $_SESSION['error'] = 'Hanya Kepala Sekolah yang dapat mengakses halaman ini!';
+            header('Location: index.php?page=dashboard');
+            exit();
+        }
+    }
+    
+    private function checkClusteringAccess()
+    {
+        // Admin hanya bisa menjalankan clustering, kepala sekolah bisa semua
+        $isAdmin = $this->userModel->isAdmin($_SESSION['user_id']);
+        $isKepalaSekolah = $this->userModel->isKepalaSekolah($_SESSION['user_id']);
+        
+        if (!$isAdmin && !$isKepalaSekolah) {
+            $_SESSION['error'] = 'Anda tidak memiliki akses!';
+            header('Location: index.php?page=dashboard');
+            exit();
+        }
+    }
+    
+    public function index()
+    {
+        $this->checkKepalaSekolahAccess();
+        header('Location: index.php?page=clustering&action=result');
+        exit();
+    }
+    
     public function run()
     {
+        $this->checkClusteringAccess();
+        
         // Ambil data untuk clustering
         $teachers = $this->teacherModel->getWithEvaluations();
-
+        
         if (count($teachers) < 3) {
             $_SESSION['error'] = 'Minimal diperlukan 3 guru untuk melakukan clustering!';
             header('Location: index.php?page=dashboard');
             exit();
         }
-
-        // Tentukan K optimal menggunakan Elbow Method
+        
+        // Ekstrak data skor
         $data = [];
         $teacherIds = [];
-
+        
         foreach ($teachers as $teacher) {
             $data[] = $teacher['scores'];
             $teacherIds[] = $teacher['id'];
         }
-
-        // Gunakan K optimal atau tetap K=3
+        
+        // SELALU gunakan K=3
         $k = 3;
-
-        // Opsional: Aktifkan pencarian K optimal
-        $useOptimalK = false; // Set true untuk mengaktifkan
-
-        if ($useOptimalK && count($teachers) >= 5) {
-            $optimalKResult = $this->elbowMethodService->findOptimalK($data, min(8, count($teachers)));
-            $k = $optimalKResult['optimal_k'];
-            $_SESSION['clustering_info'] = [
-                'optimal_k' => $k,
-                'elbow_analysis' => $optimalKResult
-            ];
-        }
-
-        // Jalankan K-Means dengan konfigurasi canggih
+        
+        // Jalankan K-Means dengan K=3
         $result = $this->kmeansService->cluster($data, $k);
-
-        // Beri label cluster berdasarkan rata-rata skor centroid
-        $labeledClusters = $this->labelClustersByQuality($result['centroids'], $result['assignments']);
-
-        // Simpan hasil dengan informasi tambahan
+        
+        // Simpan hasil
         $results = [];
-        foreach ($result['assignments'] as $index => $cluster) {
+        foreach ($result['assignments'] as $index => $clusterInfo) {
             $results[$teacherIds[$index]] = [
-                'cluster' => $cluster + 1, // Ubah ke 1-based
-                'label' => $labeledClusters[$cluster] ?? 'Cluster ' . ($cluster + 1)
+                'cluster' => $clusterInfo['cluster'] + 1,
+                'label' => $clusterInfo['label']
             ];
         }
-
+        
         $runAt = date('Y-m-d H:i:s');
         $this->clusterResultModel->saveResults($results, $runAt, $result);
-
-        $_SESSION['success'] = "Clustering berhasil dijalankan dengan $k cluster!";
+        
+        $_SESSION['success'] = 'Clustering berhasil dijalankan dengan 3 cluster!';
         $_SESSION['clustering_metrics'] = [
             'inertia' => $result['inertia'],
             'silhouette_score' => $result['silhouette_score'],
             'davies_bouldin_index' => $result['davies_bouldin_index'],
             'iterations' => $result['iterations']
         ];
-
+        
         header('Location: index.php?page=clustering&action=result');
         exit();
     }
-
+    
     public function result()
     {
+        $isKepalaSekolah = $this->userModel->isKepalaSekolah($_SESSION['user_id']);
+        
+        if (!$isKepalaSekolah) {
+            $_SESSION['error'] = 'Hanya Kepala Sekolah yang dapat melihat hasil clustering!';
+            header('Location: index.php?page=dashboard');
+            exit();
+        }
+        
         $results = $this->clusterResultModel->getLatestResults();
         $summary = $this->clusterResultModel->getClusterSummary();
         $lastRun = $this->clusterResultModel->getLastRunDate();
         $metrics = $this->clusterResultModel->getLastClusteringMetrics();
-
-        // Tentukan label cluster
+        
+        // Tentukan label cluster (hanya 3)
         $clusterLabels = [];
         foreach ($summary as $cluster) {
-            $label = $this->getClusterLabel($cluster['cluster'], $cluster['rata_rata_skor']);
-            $clusterLabels[$cluster['cluster']] = $label;
+            if ($cluster['cluster'] == 1) {
+                $clusterLabels[1] = ['label' => 'Terbaik', 'color' => 'bg-emerald-100', 'textColor' => 'text-emerald-800', 'border' => 'border-emerald-300'];
+            } elseif ($cluster['cluster'] == 2) {
+                $clusterLabels[2] = ['label' => 'Baik', 'color' => 'bg-green-100', 'textColor' => 'text-green-800', 'border' => 'border-green-300'];
+            } elseif ($cluster['cluster'] == 3) {
+                $clusterLabels[3] = ['label' => 'Perlu Bimbingan', 'color' => 'bg-red-100', 'textColor' => 'text-red-800', 'border' => 'border-red-300'];
+            }
         }
-
-        // Urutkan cluster berdasarkan kualitas
-        uasort($clusterLabels, function ($a, $b) {
-            $order = ['Sangat Baik' => 1, 'Baik' => 2, 'Cukup' => 3, 'Perlu Perbaikan' => 4, 'Perlu Bimbingan Intensif' => 5];
-            return ($order[$a['label']] ?? 6) <=> ($order[$b['label']] ?? 6);
-        });
-
+        
         include 'Includes/header.php';
         include 'Views/clustering/result.php';
         include 'Includes/footer.php';
     }
-
+    
     public function analysis()
     {
-        // Halaman untuk analisis clustering
+        $this->checkKepalaSekolahAccess();
+        
         $teachers = $this->teacherModel->getWithEvaluations();
-
+        
         if (count($teachers) < 3) {
-            $_SESSION['error'] = 'Data tidak cukup untuk analisis!';
+            $_SESSION['error'] = 'Data tidak cukup untuk analisis! Minimal 3 guru.';
             header('Location: index.php?page=dashboard');
             exit();
         }
-
+        
         $data = [];
         foreach ($teachers as $teacher) {
             $data[] = $teacher['scores'];
         }
-
-        // Analisis K optimal
-        $optimalKResult = $this->elbowMethodService->findOptimalK($data, min(10, count($teachers)));
-
+        
+        // Analisis hanya untuk K=2 dan K=3
+        $optimalKResult = $this->elbowMethodService->findOptimalK($data, 3);
+        
         include 'Includes/header.php';
         include 'Views/clustering/analysis.php';
         include 'Includes/footer.php';
     }
-
-    private function labelClustersByQuality($centroids, $assignments)
+    
+    public function export()
     {
-        // Hitung rata-rata skor untuk setiap centroid
-        $centroidAverages = [];
-        foreach ($centroids as $index => $centroid) {
-            $centroidAverages[$index] = array_sum($centroid) / count($centroid);
-        }
-
-        // Urutkan centroid berdasarkan rata-rata (descending)
-        arsort($centroidAverages);
-
-        // Beri label berdasarkan ranking untuk 3 cluster
-        $labels = [];
-        $rank = 0;
-        foreach ($centroidAverages as $centroidIndex => $average) {
-            if ($rank == 0) {
-                $labels[$centroidIndex] = 'Terbaik';
-            } elseif ($rank == 1) {
-                $labels[$centroidIndex] = 'Baik';
-            } else {
-                $labels[$centroidIndex] = 'Perlu Bimbingan';
-            }
-            $rank++;
-        }
-
-        return $labels;
-    }
-
-    private function getClusterLabel($clusterNumber, $averageScore)
-    {
-        if ($averageScore >= 80) {
-            return ['label' => 'Sangat Baik', 'color' => 'bg-emerald-100', 'textColor' => 'text-emerald-800'];
-        } elseif ($averageScore >= 70) {
-            return ['label' => 'Baik', 'color' => 'bg-green-100', 'textColor' => 'text-green-800'];
-        } elseif ($averageScore >= 60) {
-            return ['label' => 'Cukup', 'color' => 'bg-yellow-100', 'textColor' => 'text-yellow-800'];
-        } elseif ($averageScore >= 50) {
-            return ['label' => 'Perlu Perbaikan', 'color' => 'bg-orange-100', 'textColor' => 'text-orange-800'];
-        } else {
-            return ['label' => 'Perlu Bimbingan Intensif', 'color' => 'bg-red-100', 'textColor' => 'text-red-800'];
-        }
-    }
-
-
-    // Tambahkan di class ClusteringController
-    private function getTeacherScores($teacherId)
-    {
-        // Method untuk mendapatkan skor guru
-        $evaluations = $this->evaluationModel->getByTeacher($teacherId);
-        $scores = [];
-        foreach ($evaluations as $eval) {
-            $scores[] = (float)$eval['score'];
-        }
-        return $scores;
-    }
-
-    // Tambahkan method runOptimized
-    public function runOptimized()
-    {
-        // Ambil data untuk clustering
-        $teachers = $this->teacherModel->getWithEvaluations();
-
-        if (count($teachers) < 3) {
-            $_SESSION['error'] = 'Minimal diperlukan 3 guru untuk melakukan clustering!';
-            header('Location: index.php?page=dashboard');
+        $this->checkKepalaSekolahAccess();
+        
+        $results = $this->clusterResultModel->getLatestResults();
+        $summary = $this->clusterResultModel->getClusterSummary();
+        
+        if (empty($results)) {
+            $_SESSION['error'] = 'Tidak ada data untuk diekspor!';
+            header('Location: index.php?page=clustering&action=result');
             exit();
         }
-
-        // Tentukan K optimal
-        $data = [];
-        $teacherIds = [];
-
-        foreach ($teachers as $teacher) {
-            $data[] = $teacher['scores'];
-            $teacherIds[] = $teacher['id'];
+        
+        $format = $_GET['format'] ?? 'pdf';
+        
+        if ($format === 'excel') {
+            $this->exportToExcel($results, $summary);
+        } else {
+            $this->exportToPDF($results, $summary);
         }
-
-        // Gunakan Elbow Method untuk menentukan K optimal
-        $optimalKResult = $this->elbowMethodService->findOptimalK($data, min(8, count($teachers)));
-        $k = $optimalKResult['optimal_k'];
-
-        // Jalankan clustering dengan K optimal
-        $result = $this->kmeansService->cluster($data, $k);
-
-        // Beri label cluster
-        $labeledClusters = $this->labelClustersByQuality($result['centroids'], $result['assignments']);
-
-        // Simpan hasil
-        $results = [];
-        foreach ($result['assignments'] as $index => $cluster) {
-            $results[$teacherIds[$index]] = [
-                'cluster' => $cluster + 1,
-                'label' => $labeledClusters[$cluster] ?? 'Cluster ' . ($cluster + 1)
-            ];
+    }
+    
+    private function exportToExcel($results, $summary)
+    {
+        header('Content-Type: application/vnd.ms-excel');
+        header('Content-Disposition: attachment; filename="hasil_clustering_' . date('Y-m-d') . '.xls"');
+        
+        echo "<table border='1'>";
+        echo "<tr><th colspan='7' style='background-color: #4CAF50; color: white;'>HASIL CLUSTERING GURU - SMKN 8 BUTON</th></tr>";
+        echo "<tr><th colspan='7'>Tanggal: " . date('d/m/Y H:i') . "</th></tr>";
+        echo "<tr><th>No</th><th>Nama Guru</th><th>NIP</th><th>Jabatan</th><th>Cluster</th><th>Label</th><th>Rekomendasi</th></tr>";
+        
+        $counter = 1;
+        foreach ($results as $result) {
+            echo "<tr>";
+            echo "<td>" . $counter++ . "</td>";
+            echo "<td>" . htmlspecialchars($result['nama']) . "</td>";
+            echo "<td>" . $result['nip'] . "</td>";
+            echo "<td>" . htmlspecialchars($result['jabatan']) . "</td>";
+            echo "<td>Cluster " . $result['cluster'] . "</td>";
+            echo "<td>" . $result['label'] . "</td>";
+            echo "<td>";
+            if ($result['cluster'] == 1) {
+                echo "Program pengembangan lanjutan";
+            } elseif ($result['cluster'] == 2) {
+                echo "Pelatihan keterampilan khusus";
+            } else {
+                echo "Program pembinaan khusus";
+            }
+            echo "</td>";
+            echo "</tr>";
         }
-
-        $runAt = date('Y-m-d H:i:s');
-        $this->clusterResultModel->saveResults($results, $runAt, $result);
-
-        $_SESSION['success'] = "Clustering berhasil dijalankan dengan K optimal = $k cluster!";
-        $_SESSION['clustering_metrics'] = [
-            'inertia' => $result['inertia'],
-            'silhouette_score' => $result['silhouette_score'],
-            'davies_bouldin_index' => $result['davies_bouldin_index'],
-            'iterations' => $result['iterations']
-        ];
-
-        header('Location: index.php?page=clustering&action=result');
+        
+        echo "</table>";
+        exit();
+    }
+    
+    private function exportToPDF($results, $summary)
+    {
+        // Simple HTML to PDF (gunakan library seperti TCPDF untuk produksi)
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="hasil_clustering_' . date('Y-m-d') . '.pdf"');
+        
+        $html = "<h1>HASIL CLUSTERING GURU - SMKN 8 BUTON</h1>";
+        $html .= "<p>Tanggal: " . date('d/m/Y H:i') . "</p>";
+        $html .= "<table border='1' cellpadding='5' cellspacing='0'>";
+        $html .= "<tr><th>No</th><th>Nama Guru</th><th>NIP</th><th>Cluster</th><th>Label</th></tr>";
+        
+        $counter = 1;
+        foreach ($results as $result) {
+            $html .= "<tr>";
+            $html .= "<td>" . $counter++ . "</td>";
+            $html .= "<td>" . htmlspecialchars($result['nama']) . "</td>";
+            $html .= "<td>" . $result['nip'] . "</td>";
+            $html .= "<td>Cluster " . $result['cluster'] . "</td>";
+            $html .= "<td>" . $result['label'] . "</td>";
+            $html .= "</tr>";
+        }
+        
+        $html .= "</table>";
+        
+        // For now, output HTML (in production, use TCPDF or similar)
+        echo $html;
         exit();
     }
 }

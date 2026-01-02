@@ -33,17 +33,17 @@ switch ($page) {
         $controller = new AuthController();
         $controller->login();
         break;
-
+        
     case 'logout':
         $controller = new AuthController();
         $controller->logout();
         break;
-
+        
     case 'dashboard':
         $controller = new DashboardController();
         $controller->index();
         break;
-
+        
     case 'teachers':
         $controller = new TeacherController();
         switch ($action) {
@@ -63,13 +63,12 @@ switch ($page) {
                 $controller->index();
         }
         break;
-
+        
     case 'criteria':
         $controller = new CriteriaController();
         $controller->index();
         break;
-
-
+        
     case 'clustering':
         $controller = new ClusteringController();
         switch ($action) {
@@ -79,17 +78,17 @@ switch ($page) {
             case 'analysis':
                 $controller->analysis();
                 break;
-            case 'run_optimized':
-                $controller->runOptimized();
-                break;
             case 'result':
                 $controller->result();
+                break;
+            case 'export':
+                $controller->export();
                 break;
             default:
                 $controller->index();
         }
         break;
-
+        
     default:
         if (isset($_SESSION['user_id'])) {
             header('Location: index.php?page=dashboard');

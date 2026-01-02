@@ -4,16 +4,28 @@ class TeacherController
     private $teacherModel;
     private $criteriaModel;
     private $evaluationModel;
+    private $userModel;
     
     public function __construct()
     {
         $this->teacherModel = new TeacherModel();
         $this->criteriaModel = new CriteriaModel();
         $this->evaluationModel = new EvaluationModel();
+        $this->userModel = new UserModel();
+    }
+    
+    private function checkAdminAccess()
+    {
+        if (!$this->userModel->isAdmin($_SESSION['user_id'])) {
+            $_SESSION['error'] = 'Anda tidak memiliki akses ke halaman ini!';
+            header('Location: index.php?page=dashboard');
+            exit();
+        }
     }
     
     public function index()
     {
+        $isAdmin = $this->userModel->isAdmin($_SESSION['user_id']);
         $teachers = $this->teacherModel->getAll();
         
         include 'Includes/header.php';
@@ -23,6 +35,8 @@ class TeacherController
     
     public function create()
     {
+        $this->checkAdminAccess();
+        
         $error = '';
         $success = '';
         
@@ -41,7 +55,7 @@ class TeacherController
             } else {
                 if ($this->teacherModel->create($data)) {
                     $success = 'Data guru berhasil ditambahkan!';
-                    $_POST = []; // Clear form
+                    $_POST = [];
                 } else {
                     $error = 'Gagal menambahkan data guru!';
                 }
@@ -55,6 +69,8 @@ class TeacherController
     
     public function edit($id = null)
     {
+        $this->checkAdminAccess();
+        
         if (!$id) {
             header('Location: index.php?page=teachers');
             exit();
@@ -84,7 +100,7 @@ class TeacherController
             } else {
                 if ($this->teacherModel->update($id, $data)) {
                     $success = 'Data guru berhasil diperbarui!';
-                    $teacher = $this->teacherModel->getById($id); // Refresh data
+                    $teacher = $this->teacherModel->getById($id);
                 } else {
                     $error = 'Gagal memperbarui data guru!';
                 }
@@ -98,6 +114,8 @@ class TeacherController
     
     public function delete($id = null)
     {
+        $this->checkAdminAccess();
+        
         if (!$id) {
             header('Location: index.php?page=teachers');
             exit();
@@ -115,6 +133,8 @@ class TeacherController
     
     public function score($id = null)
     {
+        $this->checkAdminAccess();
+        
         if (!$id) {
             header('Location: index.php?page=teachers');
             exit();
@@ -150,7 +170,7 @@ class TeacherController
             
             if ($allValid) {
                 $success = 'Nilai berhasil disimpan!';
-                $evaluations = $this->evaluationModel->getByTeacher($id); // Refresh data
+                $evaluations = $this->evaluationModel->getByTeacher($id);
             }
         }
         

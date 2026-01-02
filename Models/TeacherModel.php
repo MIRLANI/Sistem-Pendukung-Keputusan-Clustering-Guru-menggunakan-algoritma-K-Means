@@ -108,4 +108,16 @@ class TeacherModel
         $stmt = $this->pdo->query("SELECT COUNT(*) as count FROM teachers");
         return $stmt->fetch()['count'];
     }
+    
+    public function getTeacherScores($teacherId)
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT score FROM evaluations 
+            WHERE teacher_id = ? 
+            ORDER BY criteria_id
+        ");
+        $stmt->execute([$teacherId]);
+        $results = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        return array_map('floatval', $results);
+    }
 }

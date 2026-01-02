@@ -48,7 +48,7 @@
             <!-- Login Card -->
             <div class="card bg-base-100 shadow-2xl login-card">
                 <div class="card-body">
-                    <h2 class="card-title text-2xl justify-center mb-6">Login Admin</h2>
+                    <h2 class="card-title text-2xl justify-center mb-6">Login Sistem</h2>
                     
                     <?php if (isset($error) && $error): ?>
                         <div class="alert alert-error mb-4">
@@ -89,8 +89,18 @@
                     
                     <div class="text-center text-sm text-gray-600">
                         <p class="mb-2">Gunakan kredensial berikut untuk login:</p>
-                        <p class="font-mono bg-gray-100 p-2 rounded">Username: <span class="font-bold">admin</span></p>
-                        <p class="font-mono bg-gray-100 p-2 rounded mt-2">Password: <span class="font-bold">password</span></p>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-blue-50 p-3 rounded-lg">
+                                <p class="font-bold text-blue-700">Admin</p>
+                                <p class="font-mono">username: <span class="font-bold">admin</span></p>
+                                <p class="font-mono">password: <span class="font-bold">password</span></p>
+                            </div>
+                            <div class="bg-green-50 p-3 rounded-lg">
+                                <p class="font-bold text-green-700">Kepala Sekolah</p>
+                                <p class="font-mono">username: <span class="font-bold">kepala</span></p>
+                                <p class="font-mono">password: <span class="font-bold">password</span></p>
+                            </div>
+                        </div>
                         <p class="mt-4 text-gray-500">*Ubah password setelah login pertama</p>
                     </div>
                 </div>
@@ -99,9 +109,9 @@
             <!-- Footer -->
             <div class="text-center mt-8 text-white text-sm">
                 <p>&copy; <?php echo date('Y'); ?> <?php echo APP_SCHOOL; ?>. Hak Cipta Dilindungi.</p>
-                <p class="mt-1 text-blue-100">Sistem Pendukung Keputusan Clustering Guru v1.0</p>
+                <p class="mt-1 text-blue-100">Sistem Pendukung Keputusan Clustering Guru v2.0</p>
             </div>
         </div>
     </div>
 </body>
-</html> 
+</html>
